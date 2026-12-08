@@ -292,3 +292,34 @@ def test_circuit_breaker_opens_after_failures(monkeypatch):
             "POST",
             "http://test/payment"
         )
+def test_update_order_detail():
+    s = order_module.Session()
+    order = order_module.Order(
+        user_id=1,
+        product_id=1,
+        quantity=2,
+        total=200,
+        status="paid"
+    )
+    s.add(order)
+    s.commit()
+    order_id = order.id
+    s.close()
+
+    response = client.patch(
+        f"/orders/{order_id}",
+        json={"detail": "Deliver after 5 PM"}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["detail"] == "Deliver after 5 PM"
+    assert response.json()["status"] == "paid"
+
+
+def test_update_order_not_found():
+    response = client.patch(
+        "/orders/9999",
+        json={"detail": "Test"}
+    )
+
+    assert response.status_code == 404

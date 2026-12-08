@@ -69,7 +69,13 @@ def payment_request_with_circuit_breaker(method, url, **kwargs):
             print("Circuit Breaker is OPEN.")
 
         raise
-class OrderIn(BaseModel): user_id:int; product_id:int; quantity:int=Field(gt=0); simulate_payment_failure:bool=False
+class OrderIn(BaseModel):
+    user_id: int
+    product_id: int
+    quantity: int = Field(gt=0)
+    simulate_payment_failure: bool = False
+class OrderUpdate(BaseModel):
+    detail: str = Field(max_length=500)
 def publish(event):
  try:
   conn=pika.BlockingConnection(pika.URLParameters(RABBIT)); ch=conn.channel();ch.queue_declare(queue="order_notifications",durable=True);ch.basic_publish(exchange="",routing_key="order_notifications",body=json.dumps(event),properties=pika.BasicProperties(delivery_mode=2));conn.close();return True
@@ -150,3 +156,28 @@ def get_order(oid:int):
  s=Session();o=s.get(Order,oid)
  if not o:s.close();raise HTTPException(404,"Order not found")
  result={"id":o.id,"user_id":o.user_id,"product_id":o.product_id,"quantity":o.quantity,"total":o.total,"status":o.status,"payment_id":o.payment_ref};s.close();return result
+@app.patch("/orders/{oid}")
+def update_order(oid: int, data: OrderUpdate):
+    s = Session()
+    o = s.get(Order, oid)
+
+    if not o:
+        s.close()
+        raise HTTPException(404, "Order not found")
+
+    o.detail = data.detail
+    s.commit()
+
+    result = {
+        "id": o.id,
+        "user_id": o.user_id,
+        "product_id": o.product_id,
+        "quantity": o.quantity,
+        "total": o.total,
+        "status": o.status,
+        "payment_id": o.payment_ref,
+        "detail": o.detail
+    }
+
+    s.close()
+    return result
