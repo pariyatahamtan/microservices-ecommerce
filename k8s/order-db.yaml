@@ -1,0 +1,25 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: order-db}
+spec:
+ replicas: 1
+ selector: {matchLabels: {app: order-db}}
+ template:
+  metadata: {labels: {app: order-db}}
+  spec:
+   containers:
+   - name: postgres
+     image: postgres:16-alpine
+     env:
+     - {name: POSTGRES_USER, value: app}
+     - {name: POSTGRES_PASSWORD, value: apppass}
+     - {name: POSTGRES_DB, value: orders}
+     ports: [{containerPort: 5432}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: order-db}
+spec:
+ selector: {app: order-db}
+ ports:
+ - {port: 5432, targetPort: 5432}

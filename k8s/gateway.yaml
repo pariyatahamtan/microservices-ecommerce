@@ -1,0 +1,104 @@
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gateway-config
+  namespace: ecommerce
+data:
+  default.conf: |
+    server {
+      listen 80;
+
+      location = /openapi/user.json {
+        proxy_pass http://user:8000/openapi/user.json;
+      }
+
+      location = /openapi/product.json {
+        proxy_pass http://product:8000/openapi/product.json;
+      }
+
+      location = /openapi/order.json {
+        proxy_pass http://order:8000/openapi/order.json;
+      }
+
+      location = /openapi/payment.json {
+        proxy_pass http://payment:8000/openapi/payment.json;
+      }
+
+      location = /openapi/notification.json {
+        proxy_pass http://notification:8000/openapi.json;
+      }
+
+      location /users/ {
+        proxy_pass http://user:8000/;
+      }
+
+      location = /products/ {
+        proxy_pass http://product:8000/products;
+      }
+
+      location /products/ {
+        proxy_pass http://product:8000/products/;
+      }
+
+      location = /orders/ {
+        proxy_pass http://order:8000/orders;
+      }
+
+      location /orders/ {
+        proxy_pass http://order:8000/orders/;
+      }
+
+      location = /payments/ {
+        proxy_pass http://payment:8000/payments;
+      }
+
+      location /payments/ {
+        proxy_pass http://payment:8000/payments/;
+      }
+
+      location /notifications/ {
+        proxy_pass http://notification:8000/;
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  namespace: ecommerce
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gateway
+  template:
+    metadata:
+      labels:
+        app: gateway
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:1.27-alpine
+        ports:
+        - containerPort: 80
+        volumeMounts:
+        - name: config
+          mountPath: /etc/nginx/conf.d/default.conf
+          subPath: default.conf
+      volumes:
+      - name: config
+        configMap:
+          name: gateway-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+  namespace: ecommerce
+spec:
+  selector:
+    app: gateway
+  ports:
+  - port: 80
+    targetPort: 80
